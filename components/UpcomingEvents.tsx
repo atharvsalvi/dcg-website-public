@@ -1,0 +1,41 @@
+import DashboardEvents from "@/components/DashboardEvents";
+import UpcomingEventsShowcaseWrapper from "@/components/UpcomingEventsShowcaseWrapper";
+import { createClient } from "@/lib/supabase/server";
+
+interface UpcomingEventsProps {
+  userId?: string;
+  variant?: "showcase" | "dashboard";
+}
+
+export default async function UpcomingEvents({ userId, variant = "showcase" }: UpcomingEventsProps) {
+  const supabase = await createClient();
+
+  const { data: events, error } = await supabase
+    .from("events")
+    .select("id, name, college_name, round0_end_datetime, round3_end_datetime")
+    .order("round0_end_datetime", { ascending: true })
+    .limit(6);
+
+  if (error) {
+    console.error("Supabase Error:", error);
+    return (
+      <section className="w-full max-w-7xl mx-auto px-6 py-16">
+        <div className="p-8 rounded-2xl border border-white/10 bg-zinc-900/30 backdrop-blur-sm text-center">
+          <p className="text-zinc-400 text-sm">Failed to load events</p>
+        </div>
+      </section>
+    );
+  }
+
+  const safeEvents = events || [];
+
+  return (
+    <div className="w-full">
+      {variant === "dashboard" ? (
+        <DashboardEvents events={safeEvents} />
+      ) : (
+        <UpcomingEventsShowcaseWrapper events={safeEvents} />
+      )}
+    </div>
+  );
+}
